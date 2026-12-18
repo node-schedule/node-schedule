@@ -451,6 +451,33 @@ test("Job", function (t) {
       clock.tick(2250);
     })
 
+    t.test("Cancelling a superseded job preserves the job registered under its name", function (test) {
+      const name = 'replacement-after-cancel';
+      const original = schedule.scheduleJob(name, new Date(Date.now() + 1000), function () {});
+      const replacement = schedule.scheduleJob(name, new Date(Date.now() + 2000), function () {});
+
+      original.cancel();
+      test.strictEqual(schedule.scheduledJobs[name], replacement);
+      test.strictEqual(schedule.cancelJob(name), true);
+      replacement.cancel();
+      test.end();
+    });
+
+    t.test("Finishing a superseded job preserves the job registered under its name", function (test) {
+      const name = 'replacement-after-completion';
+      let completed = false;
+      schedule.scheduleJob(name, new Date(Date.now() + 1000), function () {
+        completed = true;
+      });
+      const replacement = schedule.scheduleJob(name, new Date(Date.now() + 2000), function () {});
+
+      clock.tick(1000);
+      test.strictEqual(completed, true);
+      test.strictEqual(schedule.scheduledJobs[name], replacement);
+      replacement.cancel();
+      test.end();
+    });
+
     t.test("Job is added to scheduledJobs when created and removed when cancelled", function (test) {
       test.plan(4);
 
