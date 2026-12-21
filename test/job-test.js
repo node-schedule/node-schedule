@@ -587,6 +587,31 @@ test("Job", function (t) {
       clock.tick(3250);
     })
 
+    t.test('A synchronous throw does not hide another running invocation', function (test) {
+      test.plan(3);
+      const error = new Error('test');
+      let finish;
+      const job = new schedule.Job(function () {
+        if (finish) throw error;
+        return new Promise(function (resolve) {
+          finish = resolve;
+        });
+      });
+      job.on('error', function (err) {
+        test.strictEqual(err, error);
+      });
+
+      job.schedule({ second: null });
+      clock.tick(2000);
+      test.equal(job.running, 1);
+      job.cancel();
+      finish();
+      Promise.resolve().then(function () {
+        test.equal(job.running, 0);
+        test.end();
+      });
+    });
+
     t.test("Job emits 'error' event when the job returns a rejected Promise", function (test) {
       test.plan(1);
 
