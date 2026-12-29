@@ -244,6 +244,89 @@ test("Convenience method", function (t) {
   })
 
   t.test(".rescheduleJob(job, {...})", function(t) {
+    t.test("A rejected date leaves the recurring job running and registered", function(test) {
+      const run = sinon.spy();
+      const canceled = sinon.spy();
+      const job = schedule.scheduleJob({ second: null }, run);
+      job.on("canceled", canceled);
+      const next = job.nextInvocation();
+
+      test.equal(schedule.rescheduleJob(job.name, new Date(Date.now() - 1)), null);
+      test.equal(job.nextInvocation(), next);
+      test.equal(canceled.callCount, 0);
+      clock.tick(2000);
+      test.equal(run.callCount, 2);
+      test.equal(scheduledJobs[job.name], job);
+      job.cancel();
+      clock.tick(1000);
+      test.equal(run.callCount, 2);
+      test.end();
+    });
+
+    t.test("A rule with no future occurrence keeps the original one-off timer", function(test) {
+      const run = sinon.spy();
+      const job = schedule.scheduleJob(new Date(Date.now() + 1000), run);
+      const past = new Date(Date.now() - 1);
+
+      test.equal(job.reschedule({ rule: { second: null }, end: past }), false);
+      clock.tick(1000);
+      test.equal(run.callCount, 1);
+      test.equal(job.nextInvocation(), null);
+      test.equal(scheduledJobs[job.name], undefined);
+      job.cancel();
+      test.end();
+    });
+
+    t.test("A rejected timezone change cannot shift later occurrences of a reused rule", function(test) {
+      const rule = new schedule.RecurrenceRule();
+      rule.tz = "UTC";
+      rule.hour = 12;
+      rule.minute = 0;
+      rule.second = 0;
+      const job = schedule.scheduleJob(rule, function () {});
+      const first = job.nextInvocation().getTime();
+
+      test.equal(job.reschedule({
+        rule: rule,
+        tz: "Asia/Tokyo",
+        end: new Date(Date.now() - 1)
+      }), false);
+      test.equal(rule.tz, "UTC");
+      clock.tick(first - Date.now());
+      const next = job.nextInvocation();
+      test.equal(next && next.getTime(), first + 24 * 60 * 60 * 1000);
+      job.cancel();
+      test.end();
+    });
+
+    t.test("Replacing a one-off date with a cron rule keeps the job registered", function(test) {
+      const run = sinon.spy();
+      const job = schedule.scheduleJob(new Date(Date.now() + 500), run);
+
+      test.equal(job.reschedule("* * * * * *"), true);
+      clock.tick(2000);
+      test.equal(run.callCount, 2);
+      test.equal(scheduledJobs[job.name], job);
+      job.cancel();
+      test.end();
+    });
+
+    t.test("A successful replacement cancels before announcing the new date", function(test) {
+      const run = sinon.spy();
+      const events = [];
+      const job = schedule.scheduleJob(new Date(Date.now() + 1000), run);
+      job.on("canceled", () => events.push("canceled"));
+      job.on("scheduled", () => events.push("scheduled"));
+
+      test.equal(job.reschedule(new Date(Date.now() + 2000)), true);
+      test.deepEqual(events, ["canceled", "scheduled"]);
+      clock.tick(1000);
+      test.equal(run.callCount, 0);
+      clock.tick(1000);
+      test.equal(run.callCount, 1);
+      test.end();
+    });
+
     t.test("Reschedule jobs from object based to object based", function(test) {
       test.plan(3);
 
