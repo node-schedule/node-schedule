@@ -396,6 +396,32 @@ test("Recurrence rule", function (t) {
     })
   })
 
+  t.test("daily rule runs once when clocks go back (DST)", function(test) {
+    const rule = new schedule.RecurrenceRule();
+    rule.hour = 2;
+    rule.minute = 0;
+    rule.tz = 'Europe/Berlin';
+
+    let next = rule.nextInvocationDate(new Date('2027-10-30T12:00:00Z'));
+    test.deepEqual(next, new Date('2027-10-31T00:00:00Z'));
+    next = rule.nextInvocationDate(next);
+    test.deepEqual(next, new Date('2027-11-01T01:00:00Z'));
+    test.end();
+  })
+
+  t.test("daily rule runs shifted when clocks go forward (DST)", function(test) {
+    const rule = new schedule.RecurrenceRule();
+    rule.hour = 2;
+    rule.minute = 0;
+    rule.tz = 'Europe/Berlin';
+
+    let next = rule.nextInvocationDate(new Date('2027-03-27T12:00:00Z'));
+    test.deepEqual(next, new Date('2027-03-28T01:00:00Z'));
+    next = rule.nextInvocationDate(next);
+    test.deepEqual(next, new Date('2027-03-29T00:00:00Z'));
+    test.end();
+  })
+
   t.test("Restore", function (t) {
     clock.restore();
     t.end()
