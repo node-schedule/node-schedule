@@ -396,6 +396,74 @@ test("Recurrence rule", function (t) {
     })
   })
 
+  t.test("daily rule runs once when clocks go back (DST)", function(test) {
+    const rule = new schedule.RecurrenceRule();
+    rule.hour = 2;
+    rule.minute = 0;
+    rule.tz = 'Europe/Berlin';
+
+    let next = rule.nextInvocationDate(new Date('2027-10-30T12:00:00Z'));
+    test.deepEqual(next, new Date('2027-10-31T00:00:00Z'));
+    next = rule.nextInvocationDate(next);
+    test.deepEqual(next, new Date('2027-11-01T01:00:00Z'));
+    test.end();
+  })
+
+  t.test("daily rule runs shifted when clocks go forward (DST)", function(test) {
+    const rule = new schedule.RecurrenceRule();
+    rule.hour = 2;
+    rule.minute = 0;
+    rule.tz = 'Europe/Berlin';
+
+    let next = rule.nextInvocationDate(new Date('2027-03-27T12:00:00Z'));
+    test.deepEqual(next, new Date('2027-03-28T01:00:00Z'));
+    next = rule.nextInvocationDate(next);
+    test.deepEqual(next, new Date('2027-03-29T00:00:00Z'));
+    test.end();
+  })
+
+  t.test("daily rule at fractional DST gap end is not shifted (Chatham)", function(test) {
+    const rule = new schedule.RecurrenceRule();
+    rule.hour = 3;
+    rule.minute = 45;
+    rule.tz = 'Pacific/Chatham';
+
+    // 2027-09-26 clocks jump 02:45 -> 03:45, so 03:45 exists.
+    let next = rule.nextInvocationDate(new Date('2027-09-25T00:00:00Z'));
+    test.deepEqual(next, new Date('2027-09-25T14:00:00Z'));
+    next = rule.nextInvocationDate(next);
+    test.deepEqual(next, new Date('2027-09-26T14:00:00Z'));
+    test.end();
+  })
+
+  t.test("daily rule at fractional DST gap end is not skipped (Lord Howe)", function(test) {
+    const rule = new schedule.RecurrenceRule();
+    rule.hour = 2;
+    rule.minute = 30;
+    rule.tz = 'Australia/Lord_Howe';
+
+    // 2027-10-03 clocks jump 02:00 -> 02:30, so 02:30 exists; base is
+    // 01:59:59 local, one second before the transition.
+    let next = rule.nextInvocationDate(new Date('2027-10-02T15:29:59Z'));
+    test.deepEqual(next, new Date('2027-10-02T15:30:00Z'));
+    next = rule.nextInvocationDate(next);
+    test.deepEqual(next, new Date('2027-10-03T15:30:00Z'));
+    test.end();
+  })
+
+  t.test("daily rule inside fractional DST gap shifts past it (Lord Howe)", function(test) {
+    const rule = new schedule.RecurrenceRule();
+    rule.hour = 2;
+    rule.minute = 15;
+    rule.tz = 'Australia/Lord_Howe';
+
+    let next = rule.nextInvocationDate(new Date('2027-10-02T00:00:00Z'));
+    test.deepEqual(next, new Date('2027-10-02T15:45:00Z'));
+    next = rule.nextInvocationDate(next);
+    test.deepEqual(next, new Date('2027-10-03T15:15:00Z'));
+    test.end();
+  })
+
   t.test("Restore", function (t) {
     clock.restore();
     t.end()
