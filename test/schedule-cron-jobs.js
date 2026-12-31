@@ -29,6 +29,32 @@ test(".scheduleJob(cron_expr, fn)", function (t) {
     clock.tick(timeout);
   })
 
+  t.test("Runs an unnamed cron job with its optional callback", function (t) {
+    const method = sinon.spy();
+    const callback = sinon.spy();
+    const job = schedule.scheduleJob('* * * * * *', method, callback);
+
+    clock.tick(2000);
+
+    t.equal(method.callCount, 2);
+    t.ok(method.calledWith(sinon.match.date));
+    t.equal(callback.callCount, 2);
+    schedule.cancelJob(job);
+    t.end();
+  })
+
+  t.test("Runs a named cron job without an optional callback", function (t) {
+    const method = sinon.spy();
+    const job = schedule.scheduleJob('named cron job', '* * * * * *', method);
+
+    clock.tick(1000);
+
+    t.equal(job.name, 'named cron job');
+    t.equal(method.callCount, 1);
+    job.cancel();
+    t.end();
+  })
+
   t.test("Runs job every minute", function (t) {
     t.plan(3);
 
