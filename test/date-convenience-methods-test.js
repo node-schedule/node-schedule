@@ -28,6 +28,16 @@ test("Date methods", function (t) {
       clock.tick(1250);
     })
 
+    t.test("Should not schedule an invalid Date", function(test) {
+      test.plan(1);
+
+      const job = schedule.scheduleJob(new Date(NaN), function () {
+      });
+
+      test.equal(job, null);
+      test.end();
+    })
+
     t.test("Should not accept invalid string as valid date", function(test) {
       test.plan(1);
 
