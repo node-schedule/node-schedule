@@ -43,6 +43,22 @@ test(".scheduleJob(cron_expr, fn)", function (t) {
     t.end();
   })
 
+  t.test('Failed anonymous cron jobs leave the registry unchanged', function (t) {
+    const method = function () {};
+    const callback = function () {};
+    const spec = 'invalid cron';
+    const existing = schedule.scheduleJob(spec, '* * * * * *', method);
+    const before = Object.keys(schedule.scheduledJobs);
+
+    t.equal(schedule.scheduleJob(spec, method, callback), null);
+    t.equal(schedule.scheduleJob(spec, method, callback), null);
+    t.equal(schedule.scheduleJob(spec, method), null);
+    t.deepEqual(Object.keys(schedule.scheduledJobs), before);
+    t.equal(schedule.scheduledJobs[spec], existing);
+    existing.cancel();
+    t.end();
+  })
+
   t.test("Runs a named cron job without an optional callback", function (t) {
     const method = sinon.spy();
     const job = schedule.scheduleJob('named cron job', '* * * * * *', method);
