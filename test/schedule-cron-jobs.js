@@ -29,6 +29,48 @@ test(".scheduleJob(cron_expr, fn)", function (t) {
     clock.tick(timeout);
   })
 
+  t.test("Runs an unnamed cron job with its optional callback", function (t) {
+    const method = sinon.spy();
+    const callback = sinon.spy();
+    const job = schedule.scheduleJob('* * * * * *', method, callback);
+
+    clock.tick(2000);
+
+    t.equal(method.callCount, 2);
+    t.ok(method.calledWith(sinon.match.date));
+    t.equal(callback.callCount, 2);
+    schedule.cancelJob(job);
+    t.end();
+  })
+
+  t.test('Failed anonymous cron jobs leave the registry unchanged', function (t) {
+    const method = function () {};
+    const callback = function () {};
+    const spec = 'invalid cron';
+    const existing = schedule.scheduleJob(spec, '* * * * * *', method);
+    const before = Object.keys(schedule.scheduledJobs);
+
+    t.equal(schedule.scheduleJob(spec, method, callback), null);
+    t.equal(schedule.scheduleJob(spec, method, callback), null);
+    t.equal(schedule.scheduleJob(spec, method), null);
+    t.deepEqual(Object.keys(schedule.scheduledJobs), before);
+    t.equal(schedule.scheduledJobs[spec], existing);
+    existing.cancel();
+    t.end();
+  })
+
+  t.test("Runs a named cron job without an optional callback", function (t) {
+    const method = sinon.spy();
+    const job = schedule.scheduleJob('named cron job', '* * * * * *', method);
+
+    clock.tick(1000);
+
+    t.equal(job.name, 'named cron job');
+    t.equal(method.callCount, 1);
+    job.cancel();
+    t.end();
+  })
+
   t.test("Runs job every minute", function (t) {
     t.plan(3);
 
