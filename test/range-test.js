@@ -4,6 +4,19 @@
 const test = require('tape');
 const schedule = require('..');
 
+test("an explicit zero end limits the range to zero", function (t) {
+  const range = new schedule.Range(0, 0);
+  t.ok(range.contains(0));
+  t.notOk(range.contains(1));
+  t.equal(new schedule.Range(0).end, 60);
+
+  const rule = new schedule.RecurrenceRule();
+  rule.second = range;
+  const base = new Date(2025, 0, 1, 12, 30, 0);
+  t.deepEqual(rule.nextInvocationDate(base), new Date(2025, 0, 1, 12, 31, 0));
+  t.end();
+});
+
 test("step defaults to 1", function (t) {
   const range = new schedule.Range(2, 6);
 
